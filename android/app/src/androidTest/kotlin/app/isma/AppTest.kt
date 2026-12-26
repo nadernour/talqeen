@@ -255,11 +255,18 @@ class AppTest {
         goBack()
 
         chooseReciter(from = reciters[1], to = testReciter)
-        waitFor(downloadedSurah or hasContentDescription(text(R.string.play)))
+        // Only a tablet has room to open the last surah beside the list
+        if (isTablet()) {
+            waitForText(R.string.practise)
+        } else {
+            scrollToTop() // The list stays where it was
+            waitForText(R.string.continue_practice)
+            compose.onNodeWithText(text(R.string.practise)).assertDoesNotExist()
+        }
     }
 
     @Test
-    fun appOpensWhereTheUserLeftOff() = with(steps) {
+    fun appStartsWithTheListAndContinuesWhereTheUserLeftOff() = with(steps) {
         openTestSurah()
         press(R.string.next_phrase)
         press(R.string.next_phrase)
@@ -268,7 +275,9 @@ class AppTest {
         compose.activityRule.scenario.close()
         ActivityScenario.launch(MainActivity::class.java).use {
             waitForText(R.string.verse, 2)
-            waitFor(hasContentDescription(text(R.string.play))) // It waits for the user
+            compose.onNodeWithContentDescription(text(R.string.pause)).assertDoesNotExist() // It waits for the user
+            continueFromList()
+            waitForText(R.string.verse, 2)
         }
     }
 
@@ -286,6 +295,7 @@ class AppTest {
 
         compose.activityRule.scenario.close()
         ActivityScenario.launch(MainActivity::class.java).use {
+            continueFromList()
             waitForText(R.string.go_to_verse)
             waitForText(R.string.verse, 3)
             waitForText(R.string.on)
@@ -396,6 +406,17 @@ class AppTest {
         val chosen = runBlocking { testApp.container.practiceRepository.repetition.first() }
         assertEquals(Repetition(verseRounds = Repetition.WITHOUT_END), chosen)
         compose.onNodeWithText("2147483647", substring = true).assertDoesNotExist()
+    }
+
+    /** The app has just started. A tablet shows the last surah beside the list, so nothing is to be done there. */
+    private fun continueFromList() = with(steps) {
+        if (isTablet()) return@with
+        waitForText(R.string.continue_practice)
+        compose.onNodeWithContentDescription(text(R.string.back)).assertDoesNotExist()
+        compose.onNode(hasText(text(R.string.continue_practice))).performClick()
+        waitFor(hasContentDescription(text(R.string.back)))
+        waitFor(hasContentDescription(text(R.string.pause)))
+        press(R.string.pause)
     }
 
     private fun downloadsButton(@StringRes button: Int, reciter: Reciter = testReciter) =

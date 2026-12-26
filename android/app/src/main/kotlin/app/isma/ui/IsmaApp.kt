@@ -66,8 +66,12 @@ fun IsmaApp(viewModel: SurahListViewModel = viewModel(factory = SurahListViewMod
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun IsmaApp(uiState: SurahListUiState, viewModel: SurahListViewModel) {
-    // Another reciter starts with the list, unless this phone has the same surah by him
-    var openSurah by rememberSaveable(uiState.reciter.id) { mutableStateOf(uiState.lastSurah) }
+    val window = LocalWindowInfo.current.containerDpSize
+    val hasTwoPanes = window.width >= TwoPanesMinWidth && window.height >= TwoPanesMinHeight
+    // The app starts with the list, also with another reciter. Only beside the list is room for the last surah
+    var openSurah by rememberSaveable(uiState.reciter.id) {
+        mutableStateOf(uiState.lastSurah.takeIf { hasTwoPanes })
+    }
     // Changes with every tap that should play at once, see PracticeScreen
     var playRequest by remember { mutableIntStateOf(0) }
     // The surah that opens by itself after its download, unless the user taps something else
@@ -96,8 +100,6 @@ private fun IsmaApp(uiState: SurahListUiState, viewModel: SurahListViewModel) {
     val otherLanguage = stringResource(R.string.other_language)
     // Kept here, so the list is where the user left it after a practice
     val listState = rememberLazyListState()
-    val window = LocalWindowInfo.current.containerDpSize
-    val hasTwoPanes = window.width >= TwoPanesMinWidth && window.height >= TwoPanesMinHeight
 
     val surahList = @Composable { modifier: Modifier ->
         if (isManagingDownloads) {

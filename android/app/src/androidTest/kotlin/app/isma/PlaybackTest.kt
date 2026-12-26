@@ -404,7 +404,11 @@ class PlaybackTest {
                     player.state.filterNotNull().collect { state ->
                         val turn = if (state.isUsersTurn) "recite" else "listen"
                         val description = "${state.phrase.index}/${state.round} $turn"
-                        if (turns.lastOrNull() != description) turns += description
+                        // A stuck emulator corrects the position, maybe to just before the user's turn.
+                        // When a phrase really plays again, it also passes its first half.
+                        val isCorrection = turns.lastOrNull() == description.replace("listen", "recite") &&
+                            !state.isUsersTurn && state.positionMs > state.phrase.recitedMs / 2
+                        if (turns.lastOrNull() != description && !isCorrection) turns += description
                         states.value = state
                     }
                 }
