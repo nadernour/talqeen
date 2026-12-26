@@ -184,7 +184,7 @@ class TextFitTest {
                 val file = "words/${reciter.id}/${number.toString().padStart(3, '0')}.txt"
                 testApp.assets.open(file).bufferedReader().readLines().mapIndexed { index, line ->
                     val verses = line.split(" ").map(String::toInt).let { it[0]..it[2] }
-                    val phrase = Phrase(reciter.id, number, index, verses, 1, 2, 10_000, File(""))
+                    val phrase = Phrase(reciter.id, number, index, verses, 1, 2, 0, 10_000, 11_000, File(""))
                     Shown(phrase, surah, surah.arabic(phrase))
                 }
             }

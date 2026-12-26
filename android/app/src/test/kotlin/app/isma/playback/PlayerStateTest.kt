@@ -1,5 +1,6 @@
 package app.isma.playback
 
+import app.isma.data.Repetition
 import app.isma.data.phrase
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,6 +24,13 @@ class PlayerStateTest {
 
         assertTrue(state.isUsersTurn)
         assertEquals(0.25f, state.turnProgress)
+    }
+
+    @Test
+    fun roundsAreOnlyCountedWhenTheyEnd() {
+        assertTrue(start.copy(rounds = 3).hasCountedRounds)
+        assertFalse(start.copy(rounds = 1).hasCountedRounds)
+        assertFalse(start.copy(rounds = Repetition.WITHOUT_END).hasCountedRounds)
     }
 
     @Test

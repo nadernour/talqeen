@@ -25,10 +25,10 @@ On Windows it is `.venv/Scripts` instead of `.venv/bin`. Publishing also needs G
 ```sh
 .venv/bin/python tools/find_stops.py minshawi-1967     # 1. find his stops
 .venv/bin/python tools/check_stops.py minshawi-1967    # 2. check them with speech recognition
-.venv/bin/python tools/cut_sound.py minshawi-1967      # 3. cut the sound into ZIP files
+.venv/bin/python tools/cut_sound.py minshawi-1967      # 3. make the sound, in ZIP files
 .venv/bin/python tools/map_words.py minshawi-1967      # 4. find the words of every phrase
 .venv/bin/python tools/keep_letters.py minshawi-1967   # 5. keep every first and last letter
-.venv/bin/python tools/cut_sound.py minshawi-1967      #    and cut the sound again
+.venv/bin/python tools/cut_sound.py minshawi-1967      #    and make the sound again
 .venv/bin/python tools/upload.py minshawi-1967         # 6. publish them as a release
 ```
 
@@ -36,9 +36,9 @@ Add numbers to the first three to work on some surahs only, for example `find_st
 
 1. **Find.** A stop is a moment that is much quieter than his voice. Surahs that already have a file are left alone, unless you name them.
 2. **Check.** A speech recognition model writes down what it hears in every phrase, and that is compared with the text of the Quran. Phrases that don't end with a word are listed in `build/RECITER/odd_phrases.txt`, and so are words that nobody recites, because some downloads end too early or miss verses. This is the only step that wants an NVIDIA graphics card: an RTX 3060 needs a few hours for the whole Quran. The first time, the model is downloaded (1.6 GB). For al-Minshawi it lists 15 phrases, and all of them are spelling mistakes of the model.
-3. **Cut.** Every phrase becomes a small Opus file, followed by silence for as long as he recited.
+3. **Sound.** Every surah becomes one Opus file from his first word to his last, with his own pauses, and a list of where each phrase starts and how long he recites it. When there is a sound in a pause that is in no phrase, it says so: listen to it, because the app would play it too.
 4. **Words.** The app shows the words that he recites. The same model listens to the sound of step 3 to find them, and they go to the assets of the app. It lists the phrases that fit badly or repeat words of the one before them in `build/RECITER/odd_words.txt`.
-5. **Keep every letter.** The sheikh holds some letters for a moment. Then the end of "al-Haqq" or "khusr", or the "wa" of "wattaqu", stands alone, and the first step can take it for a click or a breath. This finds such sounds by their pitch, and moves the stops. It needs the words from step 4, so the sound is cut again after it.
+5. **Keep every letter.** The sheikh holds some letters for a moment. Then the end of "al-Haqq" or "khusr", or the "wa" of "wattaqu", stands alone, and the first step can take it for a click or a breath. This finds such sounds by their pitch, and moves the stops. It needs the words from step 4, so the sound is made again after it.
 6. **Publish.** It first checks that the files fit the stops.
 
 **Never change or delete a release.** Installed apps keep downloading from the one they were built with, so new files need a new name in `reciter.json`. For the same reason this repository must stay public.
@@ -64,12 +64,13 @@ Add numbers to the first three to work on some surahs only, for example `find_st
    | `verse_times_url` | Where the times of the verses are; `read=` is the number in the list above. Without it, run `tools/find_verse_times.py` first |
    | `surahs_with_opening` | Surahs that he opens with "a'udhu billah", which is left out because it isn't part of the Quran |
    | `surahs_with_closing` | Surahs after which he says "sadaqa Allahu al-Azim", which is left out for the same reason |
+   | `surahs_with_opening_after_basmala` | Surahs where he says "a'udhu billah" after the basmala. It becomes silent there |
    | `late_verse_times` | Corrections, where the published times don't fit the recording |
    | `opus_kbps` | The size of the sound. In a listening test with al-Minshawi, 32 was the smallest that sounded like the original; 24 had a trace of noise, and 16 clearly had noise |
    | `opus_highest_hz` | Leaves out the sound above this pitch, which can be 4000, 6000, 8000, 12000 or 20000. For al-Husary, 24 with 12000 sounded the same as 32; the other recordings lost quality |
    | `quiet_db` | How much quieter than his voice a stop is |
    | `shortest_stop_ms`, `shortest_stop_after_verse_ms` | How long it is at least. A slow reciter also holds doubled letters, so a stop inside a word in `odd_phrases.txt` means that this is too short, or that the two phrases must be joined by hand |
 
-2. Start with a few surahs, such as 1, 55 and 78: find the stops, check them, cut the sound and listen to it. Change the settings until the stops are right. Compare the sound with the recording too.
+2. Start with a few surahs, such as 1, 55 and 78: find the stops, check them, make the sound and listen to it. Change the settings until the stops are right. Compare the sound with the recording too.
 3. Do the whole Quran, look at every odd phrase, and publish.
 4. [Add him to the app.](../android/README.md#adding-a-reciter)

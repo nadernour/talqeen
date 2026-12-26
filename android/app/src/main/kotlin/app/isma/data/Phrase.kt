@@ -11,7 +11,10 @@ import java.io.File
  * the basmala before the first verse.
  * @property number its place among the phrases of its verse, starting at 1.
  * @property phrasesInVerse how many phrases its verse has.
- * @property audio his voice, followed by a silence of the same length for the user to recite.
+ * @property startMs where the phrase starts in the sound of the surah, a moment before his voice.
+ * @property recitedMs how long he recites it.
+ * @property heardMs how long it takes until the next phrase starts, with his own pause after it.
+ * @property sound his recitation of the whole surah.
  */
 data class Phrase(
     val reciter: String,
@@ -20,8 +23,10 @@ data class Phrase(
     val verses: IntRange,
     val number: Int,
     val phrasesInVerse: Int,
+    val startMs: Long,
     val recitedMs: Long,
-    val audio: File,
+    val heardMs: Long,
+    val sound: File,
 ) {
     /** Names the phrase in the player. See [RecitationFiles.phrase]. */
     val id: String get() = "$reciter/$surah/$index"

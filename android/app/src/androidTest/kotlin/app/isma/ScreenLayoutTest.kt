@@ -88,7 +88,7 @@ class ScreenLayoutTest {
     private var isShowingList = false
 
     /** al-Baqarah 282 with a range of three digits has the longest texts. */
-    private val phrase = Phrase(reciters.first().id, 2, 0, 282..282, 4, 17, 10_000, File(""))
+    private val phrase = Phrase(reciters.first().id, 2, 0, 282..282, 4, 17, 0, 10_000, 11_000, File(""))
 
     /**
      * Compares the place of everything on the screen with [RECORDED_LAYOUT]. If a change of the

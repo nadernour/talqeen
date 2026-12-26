@@ -7,19 +7,25 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.zip.ZipInputStream
 
 private const val PHRASES_FILE = "phrases.txt"
+private const val SOUND_FILE = "sound.opus"
+
+/** How long his voice may fade away after the last phrase of a surah. */
+private const val LAST_PAUSE_MS = 1_000L
 
 /**
  * The downloaded surahs. Every reciter has a folder, and in it one for each surah, named after its
  * number.
  *
- * The folder of a surah has a sound file for every phrase, 0.opus and so on, and a text file that describes
- * them line by line.
+ * The folder of a surah has one sound file with the whole recitation, and a text file that tells line by
+ * line where the phrases are in it.
  */
 class RecitationFiles(private val folder: File) {
     private val phrases = ConcurrentHashMap<Pair<String, Int>, List<Phrase>>()
 
     fun downloadedSurahs(reciter: String): Set<Int> =
-        folder.resolve(reciter).list().orEmpty().mapNotNull(String::toIntOrNull).toSet()
+        folder.resolve(reciter).list().orEmpty().mapNotNull(String::toIntOrNull)
+            .filter { folder.resolve("$reciter/$it/$SOUND_FILE").exists() }
+            .toSet()
 
     /** Returns the phrases of a downloaded surah in the order of the recitation. */
     fun phrases(reciter: String, surah: Int): List<Phrase> = phrases.getOrPut(reciter to surah) {
@@ -64,8 +70,11 @@ class RecitationFiles(private val folder: File) {
         } finally {
             archive.delete()
         }
-        val isComplete = readPhrases(reciter, surah, unpacked).all { it.audio.exists() }
-        if (!isComplete || !unpacked.renameTo(folder.resolve("$reciter/$surah"))) {
+        val isComplete =
+            readPhrases(reciter, surah, unpacked).isNotEmpty() && unpacked.resolve(SOUND_FILE).exists()
+        val surahFolder = folder.resolve("$reciter/$surah")
+        surahFolder.deleteRecursively() // Version 1.0 had a file for every phrase there
+        if (!isComplete || !unpacked.renameTo(surahFolder)) {
             throw IOException("Can't keep surah $surah")
         }
     }
@@ -87,9 +96,13 @@ class RecitationFiles(private val folder: File) {
     }
 
     private fun readPhrases(reciter: String, surah: Int, surahFolder: File): List<Phrase> {
-        return surahFolder.resolve(PHRASES_FILE).readLines().mapIndexed { index, line ->
-            val (firstVerse, lastVerse, number, phrasesInVerse, recitedMs) =
-                line.split(" ").map(String::toInt)
+        val lines = surahFolder.resolve(PHRASES_FILE).readLines()
+            .map { line -> line.split(" ").map(String::toInt) }
+        if (lines.any { it.size != 6 }) throw IOException("Can't read the phrases of surah $surah")
+        return lines.mapIndexed { index, line ->
+            val (firstVerse, lastVerse, number, phrasesInVerse, startMs) = line
+            val recitedMs = line.last().toLong()
+            val nextStartMs = lines.getOrNull(index + 1)?.get(4)?.toLong()
             Phrase(
                 reciter = reciter,
                 surah = surah,
@@ -97,8 +110,10 @@ class RecitationFiles(private val folder: File) {
                 verses = firstVerse..lastVerse,
                 number = number,
                 phrasesInVerse = phrasesInVerse,
-                recitedMs = recitedMs.toLong(),
-                audio = surahFolder.resolve("$index.opus"),
+                startMs = startMs.toLong(),
+                recitedMs = recitedMs,
+                heardMs = nextStartMs?.minus(startMs) ?: (recitedMs + minOf(recitedMs, LAST_PAUSE_MS)),
+                sound = surahFolder.resolve(SOUND_FILE),
             )
         }
     }

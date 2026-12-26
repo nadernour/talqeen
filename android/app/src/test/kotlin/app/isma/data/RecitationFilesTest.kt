@@ -22,26 +22,29 @@ class RecitationFilesTest {
     fun unpackedSurahHasItsPhrases() {
         writeArchive(
             files.archive(minshawi, 37),
-            "phrases.txt" to "151 152 1 1 9000\n153 153 1 2 4000\n",
-            "0.opus" to "first sound",
-            "1.opus" to "second sound",
+            "phrases.txt" to "151 152 1 1 0 9000\n153 153 1 2 11020 4000\n154 154 1 1 16000 600\n",
+            "sound.opus" to "his voice",
         )
 
         files.unpack(minshawi, 37)
 
         assertEquals(setOf(37), files.downloadedSurahs(minshawi))
-        val (joined, next) = files.phrases(minshawi, 37)
+        val (joined, next, last) = files.phrases(minshawi, 37)
         assertEquals(151..152, joined.verses)
         assertEquals(9_000, joined.recitedMs)
-        assertEquals("first sound", joined.audio.readText())
+        assertEquals(0, joined.startMs)
+        assertEquals(11_020, joined.heardMs)
+        assertEquals("his voice", joined.sound.readText())
+        assertEquals(11_020, next.startMs)
         assertEquals(1, next.number)
         assertEquals(2, next.phrasesInVerse)
         assertEquals(next, files.phrase(next.id))
+        assertEquals(1_200, last.heardMs) // It never lasts longer than the user's turn would
     }
 
     @Test
     fun deletedSurahLeavesNothingBehind() {
-        writeArchive(files.archive(minshawi, 1), "phrases.txt" to "1 1 1 1 600\n", "0.opus" to "sound")
+        writeArchive(files.archive(minshawi, 1), "phrases.txt" to "1 1 1 1 0 600\n", "sound.opus" to "sound")
         files.unpack(minshawi, 1)
         val (deleted) = files.phrases(minshawi, 1)
 
@@ -58,22 +61,22 @@ class RecitationFilesTest {
         for ((reciter, sound) in listOf(minshawi to "his voice", "husary" to "another voice")) {
             writeArchive(
                 files.archive(reciter, 1),
-                "phrases.txt" to "1 1 1 1 600\n",
-                "0.opus" to sound,
+                "phrases.txt" to "1 1 1 1 0 600\n",
+                "sound.opus" to sound,
             )
             files.unpack(reciter, 1)
         }
 
-        assertEquals("his voice", files.phrases(minshawi, 1).single().audio.readText())
+        assertEquals("his voice", files.phrases(minshawi, 1).single().sound.readText())
         val (other) = files.phrases("husary", 1)
-        assertEquals("another voice", other.audio.readText())
+        assertEquals("another voice", other.sound.readText())
         assertEquals(other, files.phrase(other.id))
     }
 
     @Test
     fun damagedArchiveIsDeleted() {
         val archive = files.archive(minshawi, 2)
-        writeArchive(archive, "0.opus" to "sound ".repeat(1_000))
+        writeArchive(archive, "sound.opus" to "sound ".repeat(1_000))
         val bytes = archive.readBytes()
         bytes[bytes.size / 3] = (bytes[bytes.size / 3] + 1).toByte()
         archive.writeBytes(bytes)
@@ -85,16 +88,27 @@ class RecitationFilesTest {
     }
 
     @Test
-    fun surahWithAMissingPhraseIsNotKept() {
-        writeArchive(
-            files.archive(minshawi, 2),
-            "phrases.txt" to "1 1 1 1 600\n2 2 1 1 600\n",
-            "0.opus" to "first sound",
-        )
+    fun surahWithoutItsSoundIsNotKept() {
+        writeArchive(files.archive(minshawi, 2), "phrases.txt" to "1 1 1 1 0 600\n")
 
         assertFailsWith<IOException> { files.unpack(minshawi, 2) }
 
         assertEquals(emptySet(), files.downloadedSurahs(minshawi))
+    }
+
+    @Test
+    fun downloadOfVersion1IsReplaced() {
+        val old = folder.newFolder(minshawi, "1")
+        old.resolve("phrases.txt").writeText("1 1 1 1 600\n")
+        old.resolve("0.opus").writeText("a phrase")
+        assertEquals(emptySet(), files.downloadedSurahs(minshawi))
+        assertNull(files.phrase("$minshawi/1/0"))
+
+        writeArchive(files.archive(minshawi, 1), "phrases.txt" to "1 1 1 1 0 600\n", "sound.opus" to "sound")
+        files.unpack(minshawi, 1)
+
+        assertEquals(setOf(1), files.downloadedSurahs(minshawi))
+        assertEquals(setOf("phrases.txt", "sound.opus"), old.list().orEmpty().toSet())
     }
 
     @Test

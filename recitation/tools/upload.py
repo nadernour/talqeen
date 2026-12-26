@@ -37,7 +37,7 @@ def check_archive(reciter: Reciter, surah: int) -> None:
     if not archive.exists():
         raise SystemExit(f"{archive} is missing. Run cut_sound.py first.")
     phrases = reciter.read_stops(surah)
-    expected = {"phrases.txt", *(f"{index}.opus" for index in range(len(phrases)))}
+    expected = {"phrases.txt", "sound.opus"}
     with zipfile.ZipFile(archive) as source:
         damaged = source.testzip()
         fits = set(source.namelist()) == expected and source.read("phrases.txt").decode() == describe(phrases)

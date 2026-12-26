@@ -87,10 +87,9 @@ class Repeater(
         plannedJump = null
         val phrase = player.currentMediaItem?.let(phraseOf) ?: return
         if (nextJump() == null) return
-        val endMs = if (isListening) listeningMs(phrase.recitedMs) else phrase.recitedMs * 2
         plannedJump = player.createMessage { _, _ -> jump() }
             .setLooper(Looper.getMainLooper())
-            .setPosition(player.currentMediaItemIndex, endMs - JUMP_BEFORE_END_MS)
+            .setPosition(player.currentMediaItemIndex, phrase.lengthMs(isListening) - JUMP_BEFORE_END_MS)
             .send()
     }
 
@@ -119,7 +118,7 @@ class Repeater(
             verse.first < verse.last && partRound < repetition.partRounds ->
                 Jump(index, partRound + 1, verseRound, player.rangeRound)
             index < verse.last -> null
-            verseRound < repetition.verseRounds ->
+            verseRound < verseRoundsOf(phrase) ->
                 Jump(verse.first, verseRound = verseRound + 1, rangeRound = player.rangeRound)
             !isLast -> null
             player.rangeRound < repetition.rangeRounds ->
@@ -127,6 +126,10 @@ class Repeater(
             else -> null
         }
     }
+
+    /** The basmala before a surah isn't a verse, so it isn't repeated. In al-Fatihah it is verse 1. */
+    private fun verseRoundsOf(phrase: Phrase?): Int =
+        if (phrase?.verses?.last == 0) 1 else repetition.verseRounds
 
     /** The places of all the parts of the verse that this phrase belongs to. */
     private fun verseAround(index: Int): IntRange {
@@ -157,7 +160,10 @@ class Repeater(
     private fun showRounds(rangeRound: Int = player.rangeRound) {
         val verse = verseAround(player.currentMediaItemIndex)
         val countsParts = verse.first < verse.last && repetition.partRounds > 1
-        val rounds = if (countsParts) repetition.partRounds else repetition.verseRounds
+        val rounds = when {
+            countsParts -> repetition.partRounds
+            else -> verseRoundsOf(phraseAt(player.currentMediaItemIndex))
+        }
         player.playlistMetadata = MediaMetadata.Builder()
             .setTrackNumber(minOf(if (countsParts) partRound else verseRound, rounds))
             .setTotalTrackCount(rounds)

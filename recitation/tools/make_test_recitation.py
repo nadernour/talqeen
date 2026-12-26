@@ -8,10 +8,10 @@ from pathlib import Path
 
 import numpy as np
 
-from cut_sound import OPUS_OPTIONS, SOUND_SAMPLES_PER_MS, write_archive
+from cut_sound import OPUS_OPTIONS, SOUND_SAMPLES_PER_MS, surah_sound, write_archive
 from recitation import Phrase
 
-PAUSE_MS = 1_000
+PAUSE_MS = 500  # so short that every turn of the user lasts until the next phrase
 VERSES_AND_LENGTHS_MS = [(0, 600), (1, 600), (2, 600), (2, 1_200), (3, 600)]  # verse 0 is the basmala
 
 
@@ -28,12 +28,15 @@ def main() -> None:
         start_ms += length_ms + PAUSE_MS
 
     args.archive.parent.mkdir(parents=True, exist_ok=True)
-    write_archive(args.archive, phrases, np.concatenate(sound).astype(np.int16), ["-b:a", "32k", *OPUS_OPTIONS])
+    # A quiet hum, like the noise of a real recording, also makes a gap in a pause noticeable
+    recording = np.concatenate(sound) + tone(100, start_ms, volume=300)
+    samples = surah_sound(phrases, recording.astype(np.int16))
+    write_archive(args.archive, phrases, samples, ["-b:a", "32k", *OPUS_OPTIONS])
 
 
-def tone(hz: int, length_ms: int) -> np.ndarray:
+def tone(hz: int, length_ms: int, volume: int = 8_000) -> np.ndarray:
     seconds = np.arange(length_ms * SOUND_SAMPLES_PER_MS) / (SOUND_SAMPLES_PER_MS * 1000)
-    return 8_000 * np.sin(2 * np.pi * hz * seconds)
+    return volume * np.sin(2 * np.pi * hz * seconds)
 
 
 if __name__ == "__main__":

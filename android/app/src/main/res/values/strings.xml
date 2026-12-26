@@ -93,6 +93,7 @@
     <string name="each_verse">Each verse</string>
     <string name="repeat_each_verse">Repeat each verse</string>
     <string name="without_end">Without end</string>
+    <string name="verse_without_end">You repeat each verse until you press Next.</string>
     <string name="range_without_end">Then all of it starts again, until you stop it.</string>
     <string name="less">%1$s: less</string>
     <string name="more">%1$s: more</string>

@@ -98,6 +98,7 @@
     <string name="each_verse">كل آية</string>
     <string name="repeat_each_verse">تكرار كل آية</string>
     <string name="without_end">بلا توقف</string>
+    <string name="verse_without_end">تردد كل آية حتى تضغط على التالي.</string>
     <string name="range_without_end">ثم يبدأ الكل من جديد حتى توقفه.</string>
     <string name="less">%1$s: أقل</string>
     <string name="more">%1$s: أكثر</string>

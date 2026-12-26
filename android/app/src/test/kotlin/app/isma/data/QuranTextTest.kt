@@ -14,7 +14,7 @@ val testQuranText = QuranText { path -> assets.resolve(path).inputStream() }
 
 class QuranTextTest {
     private fun phrase(surah: Int, index: Int, verses: IntRange) =
-        Phrase("minshawi-1967", surah, index, verses, 1, 1, recitedMs = 1_000, audio = File(""))
+        Phrase("minshawi-1967", surah, index, verses, 1, 1, 0, recitedMs = 1_000, heardMs = 2_000, File(""))
 
     /** The verses and the stops, as the app gets them with the sound. */
     private fun phrases(reciter: String, surah: Int): List<Phrase> =

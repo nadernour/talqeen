@@ -5,6 +5,7 @@
   "verse_times_url": "https://www.mp3quran.net/api/v3/ayat_timing?surah={surah}&read=53",
   "surahs_with_opening": [1, 8, 9, 11, 16, 20, 25, 30, 34, 38, 41, 45, 51, 58, 67, 78],
   "surahs_without_basmala": [36],
+  "surahs_with_opening_after_basmala": [36],
   "basmala": {"surah": 37, "start_ms": 130, "end_ms": 3600},
   "late_verse_times": {},
   "opus_kbps": 32,

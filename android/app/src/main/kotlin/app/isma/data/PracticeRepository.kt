@@ -31,7 +31,7 @@ data class Practice(
  * How often the user practises.
  *
  * @property partRounds how often each part is practised, in a verse that the sheikh recites in parts.
- * @property verseRounds how often each verse is practised, with all its parts.
+ * @property verseRounds how often each verse is practised, with all its parts, or [WITHOUT_END].
  * @property rangeRounds how often all the chosen verses are practised, or [WITHOUT_END].
  */
 data class Repetition(

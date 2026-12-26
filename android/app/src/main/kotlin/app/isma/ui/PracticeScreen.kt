@@ -385,7 +385,7 @@ fun versesName(verses: IntRange): String = when {
 @Preview
 @Composable
 private fun PracticePreview() {
-    val phrase = Phrase("", 2, 40, 26..26, 2, 6, recitedMs = 18_000, audio = File(""))
+    val phrase = Phrase("", 2, 40, 26..26, 2, 6, startMs = 0, recitedMs = 18_000, heardMs = 19_000, File(""))
     IsmaTheme {
         PracticeScreen(
             surah = Surah(2, 286, 17_000_000),

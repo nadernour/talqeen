@@ -19,6 +19,11 @@ FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 SURAHS = range(1, 115)
 SAMPLES_PER_MS = 16  # enough to find the stops and to recognize the words
 
+# The app plays a little before his voice, and his voice has a little time to fade away
+LEAD_MS = 150
+TAIL_MS = 350
+PACKET_MS = 20
+
 
 @dataclass(frozen=True)
 class Phrase:
@@ -132,14 +137,22 @@ def decode(audio: Path, samples_per_ms: int = SAMPLES_PER_MS) -> np.ndarray:
     return np.frombuffer(subprocess.run(command, capture_output=True, check=True).stdout, dtype=np.int16)
 
 
+def clip_starts(phrases: list[Phrase]) -> list[int]:
+    """Return where the app starts to play each phrase, in milliseconds from the start of its sound.
+
+    The sound starts with the first phrase. Opus has packets of 20 ms, and the app can only start with a whole one.
+    """
+    return [(phrase.start_ms - phrases[0].start_ms) // PACKET_MS * PACKET_MS for phrase in phrases]
+
+
 def describe(phrases: list[Phrase]) -> str:
-    """Return the text of phrases.txt, which tells the app what is in the sound files."""
+    """Return the text of phrases.txt, which tells the app where the phrases are in the sound."""
     phrases_in_verse = Counter(phrase.first_verse for phrase in phrases)
     so_far = Counter()
     lines = []
-    for phrase in phrases:
+    for phrase, start_ms in zip(phrases, clip_starts(phrases)):
         verse = phrase.first_verse
         so_far[verse] += 1
         recited_ms = phrase.end_ms - phrase.start_ms
-        lines.append(f"{verse} {phrase.last_verse} {so_far[verse]} {phrases_in_verse[verse]} {recited_ms}\n")
+        lines.append(f"{verse} {phrase.last_verse} {so_far[verse]} {phrases_in_verse[verse]} {start_ms} {recited_ms}\n")
     return "".join(lines)

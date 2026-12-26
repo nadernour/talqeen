@@ -131,7 +131,7 @@ fun TurnName(player: PlayerState, modifier: Modifier = Modifier, isOneLine: Bool
         val roundStyle = SpanStyle(MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 0.7.em)
         val text = buildAnnotatedString {
             withStyle(SpanStyle(color)) { append(turn) }
-            if (player.rounds > 1) withStyle(roundStyle) { append("   $round") }
+            if (player.hasCountedRounds) withStyle(roundStyle) { append("   $round") }
         }
         TextInOneLine(text, MaterialTheme.typography.headlineSmall, modifier)
         return
@@ -146,7 +146,7 @@ fun TurnName(player: PlayerState, modifier: Modifier = Modifier, isOneLine: Bool
             color = color,
             style = MaterialTheme.typography.headlineSmall,
         )
-        if (player.rounds > 1) {
+        if (player.hasCountedRounds) {
             Text(
                 text = stringResource(R.string.round, player.round, player.rounds),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

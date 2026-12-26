@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
@@ -375,6 +376,26 @@ class AppTest {
         waitFor(hasText(testApp.resources.getQuantityString(R.plurals.times, 2, 2)))
         val chosen = runBlocking { testApp.container.practiceRepository.repetition.first() }
         assertEquals(Repetition(partRounds = 1, verseRounds = 2, Repetition.WITHOUT_END), chosen)
+    }
+
+    @Test
+    fun verseIsRepeatedWithoutEnd() = with(steps) {
+        openTestSurah()
+        compose.onNodeWithText(text(R.string.repeat_each_verse)).performClick()
+        waitForText(R.string.each_verse)
+        val more = compose.onNodeWithContentDescription(text(R.string.more, text(R.string.each_verse)))
+
+        repeat(10) { more.performClick() }
+
+        waitForText(R.string.without_end)
+        waitForText(R.string.verse_without_end)
+        more.assertIsNotEnabled()
+        compose.onNodeWithText(text(R.string.done)).performClick()
+        // The box in the lesson says it too, and there is no number to count to
+        waitForText(R.string.without_end)
+        val chosen = runBlocking { testApp.container.practiceRepository.repetition.first() }
+        assertEquals(Repetition(verseRounds = Repetition.WITHOUT_END), chosen)
+        compose.onNodeWithText("2147483647", substring = true).assertDoesNotExist()
     }
 
     private fun downloadsButton(@StringRes button: Int, reciter: Reciter = testReciter) =

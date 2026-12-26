@@ -15,7 +15,10 @@ fun phrase(
     recitedMs: Long = 5_000,
     reciter: String = minshawi,
 ) =
-    Phrase(reciter, surah, index, verses, number = 1, phrasesInVerse = 1, recitedMs, File("$index.opus"))
+    Phrase(
+        reciter, surah, index, verses, number = 1, phrasesInVerse = 1,
+        startMs = 0, recitedMs, heardMs = recitedMs + 1_000, File("sound.opus"),
+    )
 
 class PhraseTest {
     @Test

@@ -49,7 +49,7 @@ Everything is in `app/src/main/kotlin/app/isma`:
 
 `QuranText` reads the texts and the words of every phrase from the assets. `TextFitTest` lays out every phrase of every reciter on a small phone, so no text is cut off and no button disappears.
 
-Every phrase is a small Opus file with his voice in the first half and silence in the second half, so "Listen" and "Repeat" are the two halves of a file. The listening mode ends each file a second after his voice, which is about as long as he pauses himself.
+Every surah is one Opus file with his whole recitation, and `phrases.txt` tells where each phrase is in it. The player plays every phrase as a clip of that file. In the listening mode a clip ends exactly where the next one starts, so his recitation is not interrupted. To practise, a clip is twice as long as he recites, so "Listen" and "Repeat" are the two halves of it. The recording goes on in the second half, so `TurnRenderer` silences that in the sound itself, exactly to the sample. `SoundTest` records what reaches the speaker and checks both.
 
 The playlist has every phrase once. To repeat a verse, `Repeater` jumps back just before the end of the user's silence, so nothing of the next phrase is heard. It repeats a whole surah in the listening mode in the same way. This happens in the service, so it also works with the screen off.
 

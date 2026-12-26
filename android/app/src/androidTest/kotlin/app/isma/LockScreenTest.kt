@@ -64,7 +64,7 @@ class LockScreenTest {
             withContext(Dispatchers.IO) { runShellCommand("input keyevent KEYCODE_SLEEP") }
             val power = testApp.getSystemService(PowerManager::class.java)
             within("the screen is off") { while (power.isInteractive) delay(50) }
-            waitUntil("the practice goes on") { it.round >= 2 && it.isPlaying }
+            waitUntil("the practice goes on") { it.phrase.index == 1 && it.round >= 2 && it.isPlaying }
             within("there are media controls") { while (!hasMediaControls()) delay(50) }
 
             pressHeadsetKey(KeyEvent.KEYCODE_MEDIA_PAUSE)
@@ -72,7 +72,7 @@ class LockScreenTest {
             pressHeadsetKey(KeyEvent.KEYCODE_MEDIA_PLAY)
             waitUntil("it plays again") { it.isPlaying }
             pressHeadsetKey(KeyEvent.KEYCODE_MEDIA_NEXT)
-            waitUntil("the next phrase plays") { it.phrase.index == 1 && it.isPlaying }
+            waitUntil("the next phrase plays") { it.phrase.index == 2 && it.isPlaying }
             assertFalse(power.isInteractive)
         }
     }

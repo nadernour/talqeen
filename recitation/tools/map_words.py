@@ -16,7 +16,7 @@ import json
 import os
 import re
 import zipfile
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -24,7 +24,7 @@ import numpy as np
 from rapidfuzz.distance import Levenshtein
 
 from check_stops import BASMALA, LETTER_NAMES, key, listen, load_model, read_words, simplify
-from recitation import FOLDER, SAMPLES_PER_MS, SURAHS, Phrase, Reciter, decode, fetch
+from recitation import FOLDER, LEAD_MS, SAMPLES_PER_MS, SURAHS, TAIL_MS, Phrase, Reciter, decode, fetch
 
 ASSETS = FOLDER.parent / "android/app/src/main/assets"
 RELEASE_URL = "https://github.com/nadernour/isma/releases/download/{release}/{surah:03d}.zip"
@@ -65,16 +65,16 @@ def heard_file(reciter: Reciter, surah: int) -> Path:
 def write_heard(model, reciter: Reciter, surah: int) -> None:
     archive = reciter.archive(surah)
     fetch(RELEASE_URL.format(release=reciter.settings["release"], surah=surah), archive)
+    with zipfile.ZipFile(archive) as source, TemporaryDirectory() as folder:
+        sound = decode(Path(source.extract("sound.opus", folder)))
+        lines = source.read("phrases.txt").decode().splitlines()
     clips = []
     phrases = []
     start_ms = PAUSE_MS
-    with zipfile.ZipFile(archive) as source, TemporaryDirectory() as folder:
-        source.extractall(folder)
-        with ThreadPoolExecutor(min(8, os.cpu_count())) as pool:
-            files = [Path(folder) / f"{index}.opus" for index in range(len(source.namelist()) - 1)]
-            sounds = list(pool.map(decode, files))
-    for sound in sounds:
-        voice = sound[: len(sound) // 2]  # the rest is the silence for the user
+    for line in lines:
+        clip_ms, recited_ms = map(int, line.split()[4:])
+        # The model hears a little more than the phrase itself, just like the user
+        voice = sound[clip_ms * SAMPLES_PER_MS :][: (recited_ms + LEAD_MS + TAIL_MS) * SAMPLES_PER_MS]
         clips += [np.zeros(PAUSE_MS * SAMPLES_PER_MS, np.int16), voice]
         end_ms = start_ms + len(voice) // SAMPLES_PER_MS
         phrases.append(Phrase(0, 0, start_ms, end_ms))

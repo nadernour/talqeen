@@ -57,13 +57,37 @@ class PlaybackTest {
     fun verseIsRepeatedWithAllItsParts() = practise { states, turns ->
         practice.setRepetition(Repetition(verseRounds = 2))
 
-        val seconds = playToTheEnd(states, turns, upTo = 18.0)
+        val seconds = playToTheEnd(states, turns, upTo = 17.0)
 
+        // The basmala before a surah isn't a verse, so it is recited once
         val expected = bothTurns(
-            "0/1", "0/2", "1/1", "1/2", "2/1", "3/1", "2/2", "3/2", "4/1", "4/2",
+            "0/1", "1/1", "1/2", "2/1", "3/1", "2/2", "3/2", "4/1", "4/2",
         )
         assertEquals(expected + "0/1 listen", turns.toList())
-        assertTrue(seconds in 13.6..18.0, "All turns took $seconds seconds instead of 14.4")
+        assertTrue(seconds in 12.4..17.0, "All turns took $seconds seconds instead of 13.2")
+    }
+
+    @Test
+    fun verseIsRepeatedUntilTheUserGoesOn() = practise { states, turns ->
+        practice.setRepetition(Repetition(verseRounds = Repetition.WITHOUT_END))
+        turns.clear()
+
+        player.playOrPause()
+        states.first { it.round == 3 && it.phrase.index == 1 }
+        // The basmala is heard once, and then the first verse again and again
+        assertEquals(bothTurns("0/1", "1/1", "1/2") + "1/3 listen", turns.dropWhile { it != "0/1 listen" })
+        assertTrue(states.first().isPlaying)
+
+        player.nextPhrase()
+        states.first { it.round == 2 && it.phrase.index == 3 }
+        turns.clear()
+        states.first { it.round == 3 && it.phrase.index == 2 }
+        assertTrue(turns.none { it.startsWith("4/") }, "The next verse began: $turns")
+
+        player.nextPhrase()
+        states.first { it.phrase.index == 3 }
+        player.nextPhrase()
+        states.first { it.round == 2 && it.phrase.index == 4 && it.isPlaying }
     }
 
     @Test
@@ -246,11 +270,11 @@ class PlaybackTest {
         player.reload(TEST_SURAH)
         states.first { it.isListening }
 
-        val seconds = playToTheEnd(states, turns, upTo = 9.0)
+        val seconds = playToTheEnd(states, turns, upTo = 8.2)
 
         val expected = listOf(0, 1, 2, 3, 4, 0).map { "$it/1 listen" }
         assertEquals(expected, turns)
-        assertTrue(seconds in 6.8..9.0, "Listening took $seconds seconds instead of 7")
+        assertTrue(seconds in 6.0..8.2, "Listening took $seconds seconds instead of 6.2")
     }
 
     @Test
@@ -304,29 +328,26 @@ class PlaybackTest {
     }
 
     @Test
-    fun damagedPhrasesAreSkipped() = practise { states, _ ->
-        val folder = testApp.noBackupFilesDir.resolve("recitation/${testReciter.id}/$TEST_SURAH")
-        assertTrue(folder.resolve("1.opus").delete())
-        folder.resolve("3.opus").writeText("This is no sound")
+    fun damagedSurahIsSkipped() = practise { states, _ ->
+        downloadTestSurah(NEXT_SURAH)
+        soundOfTestSurah.writeText("This is no sound")
         player.reload(TEST_SURAH)
         states.first { it.phrase.index == 0 }
 
         player.playOrPause()
 
-        assertTrue(states.first { it.phrase.index == 2 }.isPlaying)
-        assertTrue(states.first { it.phrase.index == 4 && it.positionMs > 0 }.isPlaying)
-        assertEquals(0, states.first { !it.isPlaying }.phrase.index)
+        states.first { it.phrase.surah == NEXT_SURAH && it.isPlaying && it.positionMs > 0 }
     }
 
     @Test
-    fun surahWithoutAnyFileEnds() = practise { states, _ ->
-        val folder = testApp.noBackupFilesDir.resolve("recitation/${testReciter.id}/$TEST_SURAH")
-        repeat(5) { assertTrue(folder.resolve("$it.opus").delete()) }
+    fun surahWithoutItsSoundEnds() = practise { states, _ ->
+        player.nextPhrase()
+        states.first { it.phrase.index == 1 }
+        soundOfTestSurah.writeText("This is no sound")
         player.reload(TEST_SURAH)
-
         player.playOrPause()
 
-        assertEquals(0, states.first { !it.isPlaying && it.phrase.index == 0 }.phrase.index)
+        assertEquals(TEST_SURAH, states.first { !it.isPlaying && it.phrase.index == 0 }.phrase.surah)
     }
 
     @Test
@@ -340,6 +361,9 @@ class PlaybackTest {
         states.first { it.isPlaying }
         assertEquals(TEST_SURAH, states.first { !it.isPlaying }.phrase.surah)
     }
+
+    private val soundOfTestSurah
+        get() = testApp.noBackupFilesDir.resolve("recitation/${testReciter.id}/$TEST_SURAH/sound.opus")
 
     private fun bothTurns(vararg rounds: String): List<String> =
         rounds.flatMap { listOf("$it listen", "$it recite") }

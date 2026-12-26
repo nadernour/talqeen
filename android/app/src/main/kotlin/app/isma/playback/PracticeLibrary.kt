@@ -1,7 +1,6 @@
 package app.isma.playback
 
 import android.content.res.Resources
-import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -135,9 +134,9 @@ class PracticeLibrary(
             0 -> surahName // The basmala
             else -> resources.getString(R.string.surah_and_verse, surahName, verse)
         }
-        return item(phrase.id, playable(title, reciter, resources)).buildUpon()
-            .setUri(Uri.fromFile(phrase.audio))
-            .apply { if (isListening) setForListening(phrase.recitedMs) }
+        return MediaItem.Builder()
+            .setMediaId(phrase.id)
+            .setPhrase(phrase, playable(title, reciter, resources).build(), isListening)
             .build()
     }
 

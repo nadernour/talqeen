@@ -1,6 +1,7 @@
 package app.isma.playback
 
 import app.isma.data.Phrase
+import app.isma.data.Repetition
 
 /**
  * What the player is doing.
@@ -23,6 +24,9 @@ data class PlayerState(
 ) {
     /** The sheikh recites in the first half of the time, and the user in the second half. */
     val isUsersTurn: Boolean get() = !isListening && positionMs >= phrase.recitedMs
+
+    /** Whether it is practised a certain number of times. Without end there is nothing to count. */
+    val hasCountedRounds: Boolean get() = rounds > 1 && rounds != Repetition.WITHOUT_END
 
     /** How much of the current turn is over, from 0 to 1. */
     val turnProgress: Float

@@ -40,7 +40,7 @@ import kotlinx.coroutines.launch
 
 private const val MAX_ROUNDS = 10
 
-/** One step after the last number, the chosen verses are practised without end. */
+/** One step after the last number, a verse or all the chosen ones are practised without end. */
 private const val WITHOUT_END_STEP = MAX_ROUNDS + 1
 
 /**
@@ -67,7 +67,6 @@ fun RepetitionSheet(
         repetition = changed
         onChange(changed)
     }
-    val rangeStep = minOf(repetition.rangeRounds, WITHOUT_END_STEP)
     ModalBottomSheet(onDismissRequest = onDismiss, modifier = modifier, sheetState = sheetState) {
         Column(
             modifier = Modifier
@@ -88,21 +87,18 @@ fun RepetitionSheet(
                 )
                 Stepper(
                     label = stringResource(R.string.each_verse),
-                    value = repetition.verseRounds,
-                    max = MAX_ROUNDS,
+                    value = stepOf(repetition.verseRounds),
+                    max = WITHOUT_END_STEP,
                     text = times(repetition.verseRounds),
-                    onChange = { change(repetition.copy(verseRounds = it)) },
+                    onChange = { change(repetition.copy(verseRounds = roundsOf(it))) },
                     shape = shapeInColumn(1, 3),
                 )
                 Stepper(
                     label = range,
-                    value = rangeStep,
+                    value = stepOf(repetition.rangeRounds),
                     max = WITHOUT_END_STEP,
                     text = times(repetition.rangeRounds),
-                    onChange = {
-                        val rounds = if (it == WITHOUT_END_STEP) Repetition.WITHOUT_END else it
-                        change(repetition.copy(rangeRounds = rounds))
-                    },
+                    onChange = { change(repetition.copy(rangeRounds = roundsOf(it))) },
                     shape = shapeInColumn(2, 3),
                 )
             }
@@ -121,16 +117,24 @@ fun RepetitionSheet(
     }
 }
 
+private fun stepOf(rounds: Int): Int = minOf(rounds, WITHOUT_END_STEP)
+
+private fun roundsOf(step: Int): Int = if (step == WITHOUT_END_STEP) Repetition.WITHOUT_END else step
+
 /** What will happen, in a few words. */
 @Composable
 private fun explanation(repetition: Repetition): String {
     val (parts, verses, range) = repetition
+    val isVerseWithoutEnd = verses == Repetition.WITHOUT_END
     return listOfNotNull(
-        pluralStringResource(R.plurals.practise_each_verse, verses, verses),
+        when {
+            isVerseWithoutEnd -> stringResource(R.string.verse_without_end)
+            else -> pluralStringResource(R.plurals.practise_each_verse, verses, verses)
+        },
         if (parts > 1) pluralStringResource(R.plurals.practise_each_part, parts, parts) else null,
-        when (range) {
-            1 -> null
-            Repetition.WITHOUT_END -> stringResource(R.string.range_without_end)
+        when {
+            range == 1 || isVerseWithoutEnd -> null
+            range == Repetition.WITHOUT_END -> stringResource(R.string.range_without_end)
             else -> pluralStringResource(R.plurals.practise_range, range, range)
         },
     ).joinToString(" ")

@@ -35,7 +35,7 @@ class DownloadTest {
         assertEquals("/${testReciter.release}/$TEST_SURAH.zip", server.requestedPaths.last())
         val phrases = recitation.phrases(testReciter.id, TEST_SURAH)
         assertEquals(listOf(0..0, 1..1, 2..2, 2..2, 3..3), phrases.map { it.verses })
-        assertEquals(phrases, phrases.filter { it.audio.length() > 0 })
+        assertEquals(phrases, phrases.filter { it.sound.length() > 0 })
     }
 
     @Test

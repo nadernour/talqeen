@@ -53,7 +53,7 @@ class PlaybackService : MediaLibraryService() {
         player.addListener(repeater)
         player.addListener(PlaceKeeper())
         player.addListener(NextSurahLoader())
-        player.addListener(DamagedPhraseSkipper())
+        player.addListener(DamagedSurahSkipper())
         scope.launch {
             container.practiceRepository.repetition.collect { repeater.repetition = it }
         }
@@ -126,20 +126,25 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
-    /** Goes on with the next phrase when the file of one is damaged or gone. */
-    private inner class DamagedPhraseSkipper : Player.Listener {
+    /** Goes on with the next surah when the sound of one is damaged or gone. */
+    private inner class DamagedSurahSkipper : Player.Listener {
         override fun onPlayerError(error: PlaybackException) {
             val isTheFile = error.errorCode in
                 PlaybackException.ERROR_CODE_IO_UNSPECIFIED..<PlaybackException.ERROR_CODE_DECODER_INIT_FAILED
-            if (!isTheFile) return
-            val player = session.player
-            if (player.hasNextMediaItem()) {
-                player.seekToNextMediaItem()
-            } else {
-                player.pause()
-                player.seekToDefaultPosition(startOfSurah)
+            val phrase = currentPhrase
+            if (!isTheFile || phrase == null) return
+            scope.launch {
+                val nextSurah = library.phrasesOfNextSurah(phrase)
+                val player = session.player
+                if (currentPhrase != phrase || player.playerError == null) return@launch
+                if (nextSurah.isEmpty()) {
+                    player.pause()
+                    player.seekToDefaultPosition(startOfSurah)
+                } else {
+                    player.setMediaItems(nextSurah)
+                    player.prepare()
+                }
             }
-            player.prepare()
         }
     }
 
